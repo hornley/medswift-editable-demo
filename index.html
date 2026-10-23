@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173e5b">
+  <title>MedSwift | Patient Record</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #243746;
+      --muted: #6f7e89;
+      --navy: #173e5b;
+      --blue: #2b678b;
+      --coral: #df765d;
+      --paper: #f1f4f5;
+      --line: #dfe6e9;
+      --soft-blue: #edf4f7;
+      --alert: #fff3ef;
+      --shadow: 0 18px 48px rgba(28, 54, 72, .10);
+      font-family: "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      margin: 0;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(218, 232, 237, .72), transparent 30rem),
+        var(--paper);
+      color: var(--ink);
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible {
+      outline: 3px solid rgba(43, 103, 139, .35);
+      outline-offset: 2px;
+    }
+
+    .app-shell { width: min(100% - 32px, 940px); margin: 38px auto 52px; }
+    .app-card {
+      overflow: hidden;
+      border: 1px solid #dce4e8;
+      border-radius: 20px;
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 62px;
+      padding: 12px 22px;
+      background: var(--navy);
+      color: #fff;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--coral);
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .brand-name { font: 700 21px/1 Georgia, "Times New Roman", serif; letter-spacing: -.025em; }
+    .topbar-meta { display: flex; align-items: center; gap: 10px; }
+    .topbar-note { color: #d3e1e9; font-size: 12px; }
+    .demo-badge, .visit-badge {
+      border: 1px solid rgba(255,255,255,.3);
+      border-radius: 999px;
+      padding: 5px 9px;
+      color: #f6fbfd;
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: .08em;
+      white-space: nowrap;
+    }
+
+    .patient-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 22px 24px;
+      background: linear-gradient(112deg, #286184 0%, #376985 48%, #914c42 100%);
+      color: #fff;
+    }
+    .patient-main { display: flex; align-items: center; gap: 15px; min-width: 0; }
+    .patient-avatar {
+      display: grid;
+      place-items: center;
+      flex: 0 0 56px;
+      width: 56px;
+      height: 56px;
+      border: 2px solid rgba(255,255,255,.55);
+      border-radius: 50%;
+      background: rgba(255,255,255,.17);
+      color: #fff;
+      font: 700 22px Georgia, "Times New Roman", serif;
+    }
+    .patient-name { overflow: hidden; margin: 0 0 6px; font: 700 clamp(21px, 3vw, 27px)/1.12 Georgia, "Times New Roman", serif; text-overflow: ellipsis; }
+    .patient-meta { display: flex; flex-wrap: wrap; gap: 7px; color: #f1e9e5; font-size: 12px; }
+    .patient-meta span { white-space: nowrap; }
+    .blood-type {
+      min-width: 106px;
+      padding: 10px 13px;
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 12px;
+      background: rgba(255,255,255,.13);
+      text-align: center;
+    }
+    .blood-type span { display: block; color: #f1e4de; font-size: 10px; letter-spacing: .07em; text-transform: uppercase; }
+    .blood-type strong { display: block; margin-top: 2px; font-size: 21px; }
+
+    .local-note {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 11px 24px;
+      border-bottom: 1px solid var(--line);
+      background: #f9fbfc;
+      color: #657681;
+      font-size: 12px;
+    }
+    .local-dot { width: 7px; height: 7px; border-radius: 50%; background: #5d9a79; box-shadow: 0 0 0 3px #e2f0e8; }
+    .tablist {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--line);
+      background: #fff;
+      scrollbar-width: thin;
+    }
+    .tab {
+      position: relative;
+      flex: 0 0 auto;
+      min-height: 54px;
+      padding: 0 14px;
+      border: 0;
+      background: transparent;
+      color: #687a87;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .tab:hover { color: var(--blue); }
+    .tab[aria-selected="true"] { color: var(--blue); }
+    .tab[aria-selected="true"]::after {
+      position: absolute;
+      right: 12px;
+      bottom: -1px;
+      left: 12px;
+      height: 3px;
+      border-radius: 4px 4px 0 0;
+      background: var(--coral);
+      content: "";
+    }
+
+    .record-panel { padding: 22px 24px 26px; }
+    .section-heading {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 0 0 17px;
+    }
+    .eyebrow { margin: 1px 0 5px; color: #8a6b61; font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    .section-title { margin: 0; color: #183b55; font: 700 24px/1.15 Georgia, "Times New Roman", serif; }
+    .section-description { max-width: 580px; margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .action-group { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+    .button {
+      min-height: 38px;
+      padding: 8px 13px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 750;
+      transition: background .15s ease, border-color .15s ease, transform .15s ease;
+    }
+    .button:hover { transform: translateY(-1px); }
+    .button-primary { background: var(--navy); color: white; }
+    .button-primary:hover { background: #225574; }
+    .button-save { background: var(--coral); color: white; }
+    .button-save:hover { background: #c96750; }
+    .button-quiet { border-color: var(--line); background: #fff; color: #526571; }
+    .button-quiet:hover { border-color: #b9c8d0; background: #f8fafb; }
+    .group-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .group-card {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: #fff;
+    }
+    .group-card.wide { grid-column: 1 / -1; }
+    .group-card.alert-group { border-color: #f1d6cd; background: #fffbf9; }
+    .group-title { display: flex; align-items: center; gap: 8px; margin: 0 0 13px; color: #365166; font-size: 12px; font-weight: 800; letter-spacing: .045em; text-transform: uppercase; }
+    .group-title::before { width: 4px; height: 15px; border-radius: 4px; background: var(--coral); content: ""; }
+    .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .field { min-width: 0; padding: 10px 11px; border: 1px solid #e9eef0; border-radius: 9px; background: #f9fbfb; }
+    .field-wide { grid-column: 1 / -1; }
+    .field-label { display: block; margin: 0 0 5px; color: #798993; font-size: 10px; font-weight: 700; letter-spacing: .025em; }
+    .field-value { min-height: 18px; margin: 0; color: #2c3d49; font-size: 13px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+    .field-value.empty { color: #9aa5aa; font-weight: 500; }
+    .field-value.critical-value { color: #9e493b; }
+    .value-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+    .value-list li { position: relative; padding: 8px 10px 8px 24px; border: 1px solid #e5ebee; border-radius: 8px; background: #fff; color: #2d414e; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+    .value-list li::before { position: absolute; top: 13px; left: 10px; width: 6px; height: 6px; border-radius: 50%; background: #6d9bb2; content: ""; }
+    .allergy-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .allergy-chip { display: inline-flex; padding: 5px 9px; border: 1px solid #f0d2c8; border-radius: 999px; background: #fff2ed; color: #994b3e; font-size: 11px; font-weight: 700; }
+    .field-input, .field-textarea {
+      display: block;
+      width: 100%;
+      min-height: 38px;
+      padding: 8px 9px;
+      border: 1px solid #cdd9df;
+      border-radius: 7px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .field-textarea { min-height: 100px; resize: vertical; line-height: 1.45; }
+    .edit-help { margin: 0 0 13px; color: #697d89; font-size: 12px; }
+    .status-line { min-height: 20px; margin: 14px 0 0; color: #587767; font-size: 12px; }
+    .status-line.error { color: #a24436; }
+    .app-footer { padding: 0 24px 20px; color: #819099; font-size: 11px; text-align: center; }
+
+    @media (max-width: 700px) {
+      .app-shell { width: min(100% - 20px, 940px); margin: 14px auto 28px; }
+      .app-card { border-radius: 15px; }
+      .topbar { min-height: 56px; padding: 11px 15px; }
+      .topbar-note { display: none; }
+      .patient-banner { align-items: flex-start; padding: 18px 15px; gap: 12px; }
+      .patient-main { gap: 10px; }
+      .patient-avatar { flex-basis: 44px; width: 44px; height: 44px; font-size: 18px; }
+      .patient-meta { gap: 4px 7px; font-size: 10px; }
+      .blood-type { min-width: 70px; padding: 8px 9px; }
+      .blood-type strong { font-size: 18px; }
+      .local-note { padding: 10px 15px; font-size: 11px; }
+      .tablist { padding: 0 8px; }
+      .tab { min-height: 49px; padding: 0 11px; font-size: 12px; }
+      .record-panel { padding: 18px 14px 20px; }
+      .section-heading { flex-direction: column; gap: 12px; }
+      .action-group { align-self: flex-start; }
+      .group-grid { grid-template-columns: 1fr; gap: 10px; }
+      .group-card.wide { grid-column: auto; }
+      .app-footer { padding: 0 15px 17px; }
+    }
+    @media (max-width: 420px) {
+      .demo-badge { padding: 4px 7px; font-size: 9px; }
+      .patient-banner { gap: 8px; }
+      .patient-name { font-size: 20px; }
+      .patient-meta span:last-child { white-space: normal; }
+      .field-grid { grid-template-columns: 1fr; }
+      .field-wide { grid-column: auto; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <article class="app-card" aria-label="MedSwift patient record demo">
+      <header class="topbar">
+        <div class="brand" aria-label="MedSwift">
+          <span class="brand-mark" aria-hidden="true">✚</span>
+          <span class="brand-name">MedSwift</span>
+        </div>
+        <div class="topbar-meta">
+          <span class="topbar-note">Patient record prototype</span>
+          <span class="demo-badge">DEMO RECORD</span>
+        </div>
+      </header>
+
+      <section class="patient-banner" aria-label="Patient summary">
+        <div class="patient-main">
+          <span class="patient-avatar" id="patient-initial" aria-hidden="true">S</span>
+          <div class="patient-copy">
+            <h1 class="patient-name" id="patient-name">Sample Patient</h1>
+            <div class="patient-meta" id="patient-meta"></div>
+          </div>
+        </div>
+        <div class="blood-type"><span>Blood type</span><strong id="patient-blood">AB+</strong></div>
+      </section>
+
+      <div class="local-note"><span class="local-dot" aria-hidden="true"></span><span>Save changes here, or copy a share link to transfer a snapshot. Cross-device links need a hosted page URL. Demo data only.</span></div>
+
+      <nav class="tablist" id="tablist" role="tablist" aria-label="Patient record sections"></nav>
+
+      <section class="record-panel" id="record-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-overview">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow" id="section-eyebrow"></p>
+            <h2 class="section-title" id="section-title"></h2>
+            <p class="section-description" id="section-description"></p>
+          </div>
+          <div class="action-group" id="actions"></div>
+        </div>
+        <p class="edit-help" id="edit-help" hidden>Editing this demo record. Changes remain a draft until you save.</p>
+        <div class="group-grid" id="section-content"></div>
+        <p class="status-line" id="status" role="status" aria-live="polite"></p>
+      </section>
+
+      <footer class="app-footer">Prototype only · Anyone with a share link can read its record · Not connected to a hospital record system · Do not enter real patient information</footer>
+    </article>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "medswift-editable-demo-v1";
+    const DEFAULT_RECORD = {
+      personal: {
+        fullName: "Sample Patient",
+        mrn: "DEMO-0001",
+        dateOfBirth: "MM/DD/YYYY",
+        age: "[Age]",
+        bloodType: "[Blood type]",
+        gender: "[Gender]",
+        civilStatus: "[Civil status]",
+        nationality: "[Nationality]",
+        religion: "[Religion]",
+        occupation: "[Occupation]",
+        address: "[Address]",
+        contactNumber: "[Phone number]",
+        email: "patient@example.test",
+        knownAllergies: "[Allergy placeholder]"
+      },
+      vitals: {
+        height: "[Height]",
+        weight: "[Weight]",
+        bmi: "[BMI]",
+        lastRecorded: "[Date and time]"
+      },
+      medications: {
+        current: "[Medication] — [dose] · [frequency] · [route]"
+      },
+      history: {
+        pastIllnesses: "[Past illness placeholder]",
+        previousSurgeries: "[Surgery placeholder]",
+        familyHistory: "[Family history placeholder]",
+        immunizations: "[Immunization placeholder]",
+        obGynHistory: "[OB / GYN placeholder]",
+        lifestyleHabits: "[Lifestyle placeholder]"
+      },
+      emergency: {
+        contactOne: "[Contact name] · [Relationship]",
+        contactOnePhone: "[Phone number]",
+        contactTwo: "[Contact name] · [Relationship]",
+        contactTwoPhone: "[Phone number]",
+        codeStatus: "[Code status]",
+        advanceDirective: "[Yes / no]",
+        criticalAllergy: "[Critical allergy placeholder]",
+        specialPrecautions: "[Precautions placeholder]",
+        organDonor: "[Yes / no]",
+        philHealthNumber: "[PhilHealth number]",
+        insuranceProvider: "[Insurance provider]",
+        hmoCard: "[Provider] · [Card number]",
+        guarantor: "[Name] · [Phone number]"
+      }
+    };
+
+    const SECTIONS = [
+      {
+        id: "overview", label: "Overview", eyebrow: "PATIENT SNAPSHOT",
+        title: "Overview", description: "Personal details and the allergies listed in this demo record.",
+        groups: [
+          { title: "Personal Information", source: "personal", wide: true, fields: [
+            { key: "fullName", label: "Full Name" },
+            { key: "mrn", label: "Medical Record Number" },
+            { key: "dateOfBirth", label: "Date of Birth" },
+            { key: "age", label: "Age" },
+            { key: "bloodType", label: "Blood Type" },
+            { key: "gender", label: "Gender" },
+            { key: "civilStatus", label: "Civil Status" },
+            { key: "nationality", label: "Nationality" },
+            { key: "religion", label: "Religion" },
+            { key: "occupation", label: "Occupation" },
+            { key: "address", label: "Address", wide: true },
+            { key: "contactNumber", label: "Contact Number" },
+            { key: "email", label: "Email" }
+          ]},
+          { title: "Known Allergies", source: "personal", alert: true, fields: [
+            { key: "knownAllergies", label: "Allergies", format: "chips", multiline: true, rows: 3 }
+          ]}
+        ]
+      },
+      {
+        id: "vitals", label: "Vitals", eyebrow: "RECORDED MEASUREMENTS",
+        title: "Vitals", description: "Measurements shown in the reference demo. Update the values and last-recorded time as needed.",
+        groups: [
+          { title: "Body Measurements", source: "vitals", fields: [
+            { key: "height", label: "Height" },
+            { key: "weight", label: "Weight" },
+            { key: "bmi", label: "BMI" },
+            { key: "lastRecorded", label: "Last Recorded" }
+          ]}
+        ]
+      },
+      {
+        id: "medications", label: "Medications", eyebrow: "TREATMENT LIST",
+        title: "Medications", description: "Current medications and prescriptions. Keep one medication per line for a clear list.",
+        groups: [
+          { title: "Current Medications & Prescriptions", source: "medications", wide: true, fields: [
+            { key: "current", label: "Medication list", format: "lines", multiline: true, rows: 6 }
+          ]}
+        ]
+      },
+      {
+        id: "history", label: "History", eyebrow: "MEDICAL BACKGROUND",
+        title: "History", description: "Past conditions, procedures, immunizations, and other history included in the sample record.",
+        groups: [
+          { title: "Medical History", source: "history", fields: [
+            { key: "pastIllnesses", label: "Past Illnesses", multiline: true, rows: 3 },
+            { key: "previousSurgeries", label: "Previous Surgeries", multiline: true, rows: 3 },
+            { key: "familyHistory", label: "Family History", multiline: true, rows: 3 }
+          ]},
+          { title: "Preventive & Lifestyle", source: "history", fields: [
+            { key: "immunizations", label: "Immunizations", multiline: true, rows: 3 },
+            { key: "obGynHistory", label: "OB / GYN History", multiline: true, rows: 3 },
+            { key: "lifestyleHabits", label: "Lifestyle / Habits", multiline: true, rows: 3 }
+          ]}
+        ]
+      },
+      {
+        id: "emergency", label: "Emergency", eyebrow: "URGENT INFORMATION",
+        title: "Emergency", description: "Emergency contacts, critical instructions, and coverage details from the reference demo.",
+        groups: [
+          { title: "Emergency Contacts", source: "emergency", fields: [
+            { key: "contactOne", label: "Primary Contact" },
+            { key: "contactOnePhone", label: "Primary Phone" },
+            { key: "contactTwo", label: "Secondary Contact" },
+            { key: "contactTwoPhone", label: "Secondary Phone" }
+          ]},
+          { title: "Critical Information", source: "emergency", alert: true, fields: [
+            { key: "codeStatus", label: "Code Status", critical: true },
+            { key: "advanceDirective", label: "Advance Directive" },
+            { key: "criticalAllergy", label: "Known Critical Allergy", critical: true, multiline: true, rows: 2 },
+            { key: "specialPrecautions", label: "Special Precautions", multiline: true, rows: 2 },
+            { key: "organDonor", label: "Organ Donor" }
+          ]},
+          { title: "Insurance & Billing", source: "emergency", wide: true, fields: [
+            { key: "philHealthNumber", label: "PhilHealth No." },
+            { key: "insuranceProvider", label: "Insurance Provider" },
+            { key: "hmoCard", label: "HMO Card" },
+            { key: "guarantor", label: "Guarantor" }
+          ]}
+        ]
+      }
+    ];
+
+    let storageAvailable = true;
+    let loadedFromShareLink = false;
+    let savedRecord = loadRecord();
+    let draftRecord = null;
+    let activeSection = "overview";
+    let editing = false;
+
+    function cloneRecord(record) {
+      return JSON.parse(JSON.stringify(record));
+    }
+
+    function restoreRecord(record, raw) {
+      const stored = JSON.parse(raw);
+      if (!stored || typeof stored !== "object" || Array.isArray(stored)) return false;
+      for (const [groupName, fields] of Object.entries(record)) {
+        const storedGroup = stored[groupName];
+        if (!storedGroup || typeof storedGroup !== "object" || Array.isArray(storedGroup)) continue;
+        for (const key of Object.keys(fields)) {
+          const value = storedGroup[key];
+          if (typeof value === "string" && value.length <= 20000) record[groupName][key] = value;
+        }
+      }
+      return true;
+    }
+
+    function loadRecord() {
+      const record = cloneRecord(DEFAULT_RECORD);
+      const sharedRecord = new URLSearchParams(window.location.hash.slice(1)).get("record");
+      if (sharedRecord) {
+        try {
+          if (restoreRecord(record, sharedRecord)) {
+            loadedFromShareLink = true;
+            return record;
+          }
+        } catch {}
+      }
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return record;
+        restoreRecord(record, raw);
+      } catch {
+        storageAvailable = false;
+      }
+      return record;
+    }
+
+    function shareURL(record) {
+      // shortcut: links can become too long as records grow; use a backend if they stop being portable.
+      const url = new URL(window.location.href);
+      url.hash = "record=" + encodeURIComponent(JSON.stringify(record));
+      return url.href;
+    }
+
+    function currentRecord() {
+      return editing ? draftRecord : savedRecord;
+    }
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function initials(name) {
+      const parts = name.trim().split(/\s+/).filter(Boolean);
+      return parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : (parts[0]?.[0] || "P").toUpperCase();
+    }
+
+    function renderPatientSummary() {
+      const record = currentRecord();
+      const personal = record.personal;
+      const fullName = personal.fullName.trim() || "Patient name not set";
+      document.getElementById("patient-name").textContent = fullName;
+      document.getElementById("patient-initial").textContent = initials(personal.fullName);
+      document.getElementById("patient-meta").replaceChildren(
+        element("span", "", `MRN ${personal.mrn || "—"}`),
+        element("span", "", "·"),
+        element("span", "", `DOB ${personal.dateOfBirth || "—"}`),
+        element("span", "", "·"),
+        element("span", "", personal.age || "Age not set")
+      );
+      document.getElementById("patient-blood").textContent = personal.bloodType || "—";
+    }
+
+    function renderTabs() {
+      const tablist = document.getElementById("tablist");
+      tablist.replaceChildren();
+      for (const section of SECTIONS) {
+        const tab = element("button", "tab", section.label);
+        tab.type = "button";
+        tab.id = `tab-${section.id}`;
+        tab.setAttribute("role", "tab");
+        tab.setAttribute("aria-controls", "record-panel");
+        tab.setAttribute("aria-selected", String(section.id === activeSection));
+        tab.tabIndex = section.id === activeSection ? 0 : -1;
+        tab.addEventListener("click", () => selectSection(section.id));
+        tab.addEventListener("keydown", event => moveTab(event, section.id));
+        tablist.append(tab);
+      }
+    }
+
+    function moveTab(event, sectionId) {
+      const index = SECTIONS.findIndex(section => section.id === sectionId);
+      let next = index;
+      if (event.key === "ArrowRight") next = (index + 1) % SECTIONS.length;
+      else if (event.key === "ArrowLeft") next = (index - 1 + SECTIONS.length) % SECTIONS.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = SECTIONS.length - 1;
+      else return;
+      event.preventDefault();
+      selectSection(SECTIONS[next].id);
+      document.getElementById(`tab-${SECTIONS[next].id}`).focus();
+    }
+
+    function selectSection(sectionId) {
+      activeSection = sectionId;
+      render();
+    }
+
+    function renderActions() {
+      const actions = document.getElementById("actions");
+      actions.replaceChildren();
+      if (!editing) {
+        const shareButton = element("button", "button button-quiet", "Copy share link");
+        shareButton.type = "button";
+        shareButton.addEventListener("click", copyShareLink);
+        const editButton = element("button", "button button-primary", "Edit record");
+        editButton.type = "button";
+        editButton.addEventListener("click", startEditing);
+        actions.append(shareButton, editButton);
+        return;
+      }
+      const cancelButton = element("button", "button button-quiet", "Cancel");
+      cancelButton.type = "button";
+      cancelButton.addEventListener("click", cancelEditing);
+      const saveButton = element("button", "button button-save", "Save changes");
+      saveButton.type = "button";
+      saveButton.addEventListener("click", saveChanges);
+      actions.append(cancelButton, saveButton);
+    }
+
+    function renderValue(container, field, value) {
+      if (!value.trim()) {
+        container.append(element("p", "field-value empty", "Not provided"));
+        return;
+      }
+      if (field.format === "lines") {
+        const list = element("ul", "value-list");
+        value.split(/\r?\n/).map(line => line.trim()).filter(Boolean).forEach(line => list.append(element("li", "", line)));
+        container.append(list);
+        return;
+      }
+      if (field.format === "chips") {
+        const list = element("div", "allergy-list");
+        value.split(/[,\n]/).map(item => item.trim()).filter(Boolean).forEach(item => list.append(element("span", "allergy-chip", item)));
+        container.append(list);
+        return;
+      }
+      const valueClass = field.critical ? "field-value critical-value" : "field-value";
+      container.append(element("p", valueClass, value));
+    }
+
+    function renderField(group, field) {
+      const value = currentRecord()[group.source][field.key] ?? "";
+      const card = element("div", `field${field.wide ? " field-wide" : ""}`);
+      const id = `field-${group.source}-${field.key}`;
+      const label = element(editing ? "label" : "span", "field-label", field.label);
+      if (editing) {
+        const input = element(field.multiline ? "textarea" : "input", field.multiline ? "field-textarea" : "field-input");
+        input.id = id;
+        input.name = id;
+        input.value = value;
+        if (field.multiline) input.rows = field.rows || 3;
+        input.setAttribute("aria-label", field.label);
+        label.htmlFor = id;
+        input.addEventListener("input", () => {
+          draftRecord[group.source][field.key] = input.value;
+          if (group.source === "personal") renderPatientSummary();
+        });
+        card.append(label, input);
+      } else {
+        const valueContainer = element("div", "field-display");
+        renderValue(valueContainer, field, value);
+        card.append(label, valueContainer);
+      }
+      return card;
+    }
+
+    function renderContent() {
+      const section = SECTIONS.find(item => item.id === activeSection) || SECTIONS[0];
+      document.getElementById("section-eyebrow").textContent = section.eyebrow;
+      document.getElementById("section-title").textContent = section.title;
+      document.getElementById("section-description").textContent = section.description;
+      const panel = document.getElementById("record-panel");
+      panel.setAttribute("aria-labelledby", `tab-${section.id}`);
+      document.getElementById("edit-help").hidden = !editing;
+      const content = document.getElementById("section-content");
+      content.replaceChildren();
+      for (const group of section.groups) {
+        const card = element("section", `group-card${group.wide ? " wide" : ""}${group.alert ? " alert-group" : ""}`);
+        const title = element("h3", "group-title", group.title);
+        const fields = element("div", "field-grid");
+        group.fields.forEach(field => fields.append(renderField(group, field)));
+        card.append(title, fields);
+        content.append(card);
+      }
+    }
+
+    function render() {
+      renderPatientSummary();
+      renderTabs();
+      renderActions();
+      renderContent();
+      document.getElementById("status").classList.remove("error");
+    }
+
+    function setStatus(message, error = false) {
+      const status = document.getElementById("status");
+      status.textContent = message;
+      status.classList.toggle("error", error);
+    }
+
+    async function copyShareLink() {
+      const url = shareURL(savedRecord);
+      let urlInAddressBar = false;
+      try {
+        window.history.replaceState(null, "", url);
+        urlInAddressBar = true;
+      } catch {}
+      try {
+        await navigator.clipboard.writeText(url);
+        setStatus("Share link copied. Anyone with it can read this record.");
+      } catch {
+        setStatus(urlInAddressBar ? "Share link is in the address bar. Copy it to share." : "Could not copy the share link.", !urlInAddressBar);
+      }
+    }
+
+    function startEditing() {
+      draftRecord = cloneRecord(savedRecord);
+      editing = true;
+      render();
+      const firstField = document.querySelector("#section-content input, #section-content textarea");
+      if (firstField) firstField.focus();
+      setStatus("Editing a draft. Save to keep these changes here and update the share link.");
+    }
+
+    function cancelEditing() {
+      draftRecord = null;
+      editing = false;
+      render();
+      setStatus("Unsaved changes discarded.");
+    }
+
+    function saveChanges() {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(draftRecord));
+      } catch {
+        setStatus("Could not save. Keep this page open and try again; browser storage may be unavailable.", true);
+        return;
+      }
+      savedRecord = cloneRecord(draftRecord);
+      draftRecord = null;
+      editing = false;
+      storageAvailable = true;
+      let shareLinkUpdated = false;
+      try {
+        window.history.replaceState(null, "", shareURL(savedRecord));
+        shareLinkUpdated = true;
+      } catch {}
+      render();
+      setStatus(shareLinkUpdated ? "Changes saved. Copy the updated link to transfer this snapshot." : "Changes saved in this browser, but the share link could not be updated.", !shareLinkUpdated);
+    }
+
+    render();
+    setStatus(loadedFromShareLink ? "Opened from a share link. Share a new link after saving further changes." : storageAvailable ? "Your saved record is stored in this browser." : "Browser storage could not be read; saved edits may not load.", !storageAvailable);
+  </script>
+</body>
+</html>
